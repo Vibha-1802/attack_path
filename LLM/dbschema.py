@@ -1,0 +1,132 @@
+schema="""
+### Node Types:
+- `User` { account_status: String, department: String, domain: String, email: String, job_title: String, last_login: String, mfa_enabled: Boolean, password_last_change: String, privilege_level: String, risk_score: Long, user_id: String, username: String }
+- `Group` { description: String, domain: String, group_id: String, name: String, privilege_level: String }
+- `Role` { description: String, name: String, privilege_level: String, role_id: String }
+- `Credential` { compromised: Boolean, credential_id: String, hash_algorithm: String, last_used: String, type: String }
+- `Workstation` { department: String, hostname: String, ip: String, os: String, risk_score: Long }
+- `Product` { cve_id: String, exposed_port: Long, patch_available: Boolean, product_name: String, product_type: String, release_year: Long, risk_score: Long, support_status: String, version: String }
+- `Vendor` { country: String, cve_id: String, support_contact: String, vendor_name: String, vendor_risk_score: Long }
+- `Service` { cve_id: String, exposed_to_network: Boolean, port: Long, product_name: String, protocol: String, risk_score: Long, service_name: String, status: String }
+- `Server` { criticality: String, environment: String, exposed: Boolean, hostname: String, ip_address: String, os: String, risk_score: Long, server_role: String }
+- `CVE` { cve_id: String, cvss_score: Double, cwe_name: String, exploit_available: Boolean, patch_available: Boolean, published_year: Long, risk_score: Long, severity: String }
+- `CWE` { cwe_id: String, cwe_name: String, exploit_likelihood: String, risk_score: Long, severity_level: String, weakness_type: String }
+- `CVSS` { attack_vector: String, cvss_score: Double, exploitability: String, risk_score: Long, severity: String, temporal_score: Double }
+- `NetworkSegment` { gateway_ip: String, monitored: Boolean, network_name: String, risk_score: Long, security_level: String, segment_type: String, subnet: String, zone: String }
+- `Subnet` { gateway_ip: String, ip_range: String, network_name: String, risk_score: Long, security_level: String, subnet: String, subnet_type: String, zone: String }
+- `DMZ` { dmz_name: String, gateway_ip: String, internet_exposed: Boolean, monitoring_enabled: Boolean, network_name: String, risk_score: Long, security_level: String, subnet: String }
+- `ACL` { acl_id: String, action: String, destination_ip: String, destination_subnet: String, port: Long, priority: Long, protocol: String, risk_score: Long, rule_name: String, source_network: String }
+- `Application` { app_name: String, exposed_to_internet: Boolean, language: String, network_segment: String, port: Long, product_name: String, risk_score: Long, server_hostname: String, service_name: String, version: String }
+- `Database` { data_sensitivity: String, db_engine: String, db_name: String, network_segment: String, port: Long, product_name: String, risk_score: Long, server_hostname: String, version: String }
+- `CrownJewel` { application_name: String, asset_name: String, business_impact: String, data_type: String, database_name: String, network_segment: String, risk_score: Long, sensitivity: String, server_hostname: String }
+- `Port` { common_service: String, port_number: Long, risk_score: Long, service_type: String, status: String, transport_protocol: String }
+- `Protocol` { default_port: Long, encrypted: Boolean, layer: String, protocol_name: String, risk_score: Long, transport: String }
+- `Firewall` { allowed_port: Long, firewall_name: String, firewall_type: String, network_name: String, protected_server: String, protocol: String, risk_score: Long, status: String, subnet: String, vendor: String, zone: String }
+- `Privilege` { access_scope: String, escalation_possible: Boolean, privilege_level: String, privilege_name: String, risk_score: Long, role_name: String, server_hostname: String, user_id: String }
+- `Exploit` { complexity: String, cve_id: String, exploit_name: String, exploit_type: String, protocol: String, risk_score: Long, success_rate: Double, target_port: Long, target_server: String, target_service: String }
+- `Misconfiguration` { description: String, misconfig_name: String, network_segment: String, port: Long, protocol: String, risk_score: Long, server_hostname: String, service_name: String, severity: String }
+- `AttackTechnique` { attack_phase: String, protocol: String, related_cve: String, risk_score: Long, target_port: Long, target_server: String, target_service: String, technique_id: String, technique_name: String }
+- `AttackStep` { attack_stage: String, exploit_name: String, privilege_gained: String, risk_score: Long, step_id: String, step_name: String, target_asset: String, target_server: String, technique_id: String }
+- `Attacker` { attack_technique: String, attacker_id: String, attacker_name: String, motivation: String, origin: String, risk_score: Long, skill_level: String, target_asset: String, target_port: Long, target_server: String, target_service: String }
+- `AttackPath` { attacker_id: String, difficulty: String, exploit_name: String, initial_server: String, path_id: String, path_stage: String, risk_score: Long, target_asset: String, technique_id: String }
+
+### Relationship Types:
+- `PRODUCES` { no properties }
+- `RUNS_PRODUCT` { no properties }
+- `HOSTS` { no properties }
+- `CONNECTED_TO` { no properties }
+- `HAS_SUBNET` { no properties }
+- `CONTAINS_NETWORK` { no properties }
+- `USES_SERVICE` { no properties }
+- `HOSTS_APPLICATION` { no properties }
+- `USES_DATABASE` { no properties }
+- `HOSTS_DATABASE` { no properties }
+- `USES_PORT` { no properties }
+- `USES_PROTOCOL` { no properties }
+- `HAS_VULNERABILITY` { no properties }
+- `HAS_WEAKNESS` { no properties }
+- `HAS_CVSS_SCORE` { no properties }
+- `EXPLOITS_VULNERABILITY` { no properties }
+- `TARGETS_VULNERABILITY` { no properties }
+- `HAS_MISCONFIGURATION` { no properties }
+- `TARGETS_SERVICE` { no properties }
+- `USES_TECHNIQUE` { no properties }
+- `USES_EXPLOIT` { no properties }
+- `GAINS_PRIVILEGE` { no properties }
+- `INITIATED_BY` { no properties }
+- `TARGETS_SERVER` { no properties }
+- `TARGETS_CROWN_JEWEL` { no properties }
+- `USES_CREDENTIAL` { no properties }
+- `LOGS_INTO` { no properties }
+- `MEMBER_OF` { no properties }
+- `ASSIGNED_ROLE` { no properties }
+- `GRANTS_PRIVILEGE` { no properties }
+- `HAS_PRIVILEGE` { no properties }
+- `CONTROLS_ACCESS_TO` { no properties }
+- `CONTROLS_SERVICE` { no properties }
+- `PROTECTS_NETWORK` { no properties }
+- `FILTERS_PORT` { no properties }
+- `FILTERS_PROTOCOL` { no properties }
+- `ACCESSES_CROWN_JEWEL` { no properties }
+- `STORES_CROWN_JEWEL` { no properties }
+- `TARGETS_CVE` { no properties }
+- `STEALS_CREDENTIAL` { no properties }
+- `ESCALATES_TO_PRIVILEGE` { no properties }
+- `COMPROMISES_SERVER` { no properties }
+- `LEADS_TO_PRIVILEGE` { no properties }
+- `COMPROMISES_WORKSTATION` { no properties }
+- `AUTHENTICATES_TO` { no properties }
+- `HOSTS_CROWN_JEWEL` { no properties }
+- `TARGETS_HOST` { no properties }
+
+### Graph Structure:
+- (:User)-[:USES_CREDENTIAL]->(:Credential)
+- (:User)-[:LOGS_INTO]->(:Workstation)
+- (:User)-[:MEMBER_OF]->(:Group)
+- (:User)-[:HAS_PRIVILEGE]->(:Privilege)
+- (:Group)-[:ASSIGNED_ROLE]->(:Role)
+- (:Role)-[:GRANTS_PRIVILEGE]->(:Privilege)
+- (:Credential)-[:AUTHENTICATES_TO]->(:Server)
+- (:Product)-[:HAS_VULNERABILITY]->(:CVE)
+- (:Vendor)-[:PRODUCES]->(:Product)
+- (:Service)-[:RUNS_PRODUCT]->(:Product)
+- (:Service)-[:USES_PORT]->(:Port)
+- (:Service)-[:USES_PROTOCOL]->(:Protocol)
+- (:Server)-[:HOSTS]->(:Service)
+- (:Server)-[:CONNECTED_TO]->(:NetworkSegment)
+- (:Server)-[:HOSTS_APPLICATION]->(:Application)
+- (:Server)-[:HAS_MISCONFIGURATION]->(:Misconfiguration)
+- (:Server)-[:HOSTS_CROWN_JEWEL]->(:CrownJewel)
+- (:Server)-[:HOSTS_DATABASE]->(:Database)
+- (:CVE)-[:HAS_WEAKNESS]->(:CWE)
+- (:CVE)-[:HAS_CVSS_SCORE]->(:CVSS)
+- (:NetworkSegment)-[:HAS_SUBNET]->(:Subnet)
+- (:DMZ)-[:CONTAINS_NETWORK]->(:NetworkSegment)
+- (:ACL)-[:CONTROLS_ACCESS_TO]->(:Server)
+- (:ACL)-[:CONTROLS_SERVICE]->(:Service)
+- (:Application)-[:USES_SERVICE]->(:Service)
+- (:Application)-[:ACCESSES_CROWN_JEWEL]->(:CrownJewel)
+- (:Application)-[:USES_DATABASE]->(:Database)
+- (:Database)-[:STORES_CROWN_JEWEL]->(:CrownJewel)
+- (:Firewall)-[:PROTECTS_NETWORK]->(:NetworkSegment)
+- (:Firewall)-[:FILTERS_PORT]->(:Port)
+- (:Firewall)-[:FILTERS_PROTOCOL]->(:Protocol)
+- (:Exploit)-[:EXPLOITS_VULNERABILITY]->(:CVE)
+- (:Exploit)-[:COMPROMISES_SERVER]->(:Server)
+- (:Misconfiguration)-[:LEADS_TO_PRIVILEGE]->(:Privilege)
+- (:AttackTechnique)-[:TARGETS_VULNERABILITY]->(:CVE)
+- (:AttackTechnique)-[:TARGETS_SERVICE]->(:Service)
+- (:AttackTechnique)-[:TARGETS_SERVER]->(:Server)
+- (:AttackTechnique)-[:TARGETS_CVE]->(:CVE)
+- (:AttackTechnique)-[:STEALS_CREDENTIAL]->(:Credential)
+- (:AttackTechnique)-[:ESCALATES_TO_PRIVILEGE]->(:Privilege)
+- (:AttackTechnique)-[:COMPROMISES_WORKSTATION]->(:Workstation)
+- (:AttackStep)-[:USES_TECHNIQUE]->(:AttackTechnique)
+- (:AttackStep)-[:USES_EXPLOIT]->(:Exploit)
+- (:AttackStep)-[:GAINS_PRIVILEGE]->(:Privilege)
+- (:AttackStep)-[:TARGETS_HOST]->(:Server)
+- (:Attacker)-[:USES_TECHNIQUE]->(:AttackTechnique)
+- (:AttackPath)-[:INITIATED_BY]->(:Attacker)
+- (:AttackPath)-[:TARGETS_SERVER]->(:Server)
+- (:AttackPath)-[:TARGETS_CROWN_JEWEL]->(:CrownJewel)
+"""
