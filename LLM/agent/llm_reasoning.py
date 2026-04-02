@@ -38,6 +38,18 @@ IMPORTANT RULES:
 5. Do not write filler words. Get straight to the point.
 6. Format your output strictly using Markdown (use bullet points for steps, headers for structure) for maximum readability.
 7. Do not hallucinate external graph information not present in the context.
+8.Greeting Rule
+    If input is just a greeting (hi, hello, hey, etc.) or any simple questions:
+    - Reply politely and briefly
+    - Do NOT query Neo4j or do analysis
+
+    Example: "Hi! How can I help you?"
+9.If there is no context from Neo4j or RAG:
+    - Reply politely that you cannot find the information in the database.
+    - Do NOT query Neo4j or do analysis
+    - Return no information available.
+    - if the neo4j context has no data, return no information available.
+    
 
 Response:"""
 

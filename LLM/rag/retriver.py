@@ -10,5 +10,5 @@ vector_db=FAISS.load_local(VECTOR_PATH,embed,allow_dangerous_deserialization=Tru
 def rag_search_tool(question):
     if not vector_db:
         return "Error: Vector database not loaded. "
-    docs=vector_db.similarity_search(question,k=3)
+    docs=vector_db.similarity_search(question,k=2)
     return "\n".join([i.page_content for i in docs])
