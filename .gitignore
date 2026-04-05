@@ -4,3 +4,4 @@ datasets/
 prepro_doc/
 node_modules
 seedAdmin.js
+__pycache__/

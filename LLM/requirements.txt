@@ -4,7 +4,7 @@ langchain_community==0.4.1
 langchain-core==1.2.7
 langchain_groq==1.1.2
 langchain_huggingface==1.2.1
-langgraph==1.1.2
+langgraph
 mcp==1.26.0
 neo4j==6.1.0
 pydantic==2.12.5
