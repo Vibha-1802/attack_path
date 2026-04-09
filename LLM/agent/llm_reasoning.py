@@ -46,8 +46,6 @@ IMPORTANT RULES:
     - just reply like this "Hi! How can I help you?"
     - do not add any extra information like i dont have information of neo4j or rag.
     - just reply in single sentence.
-
- 
 9.If there is no context from Neo4j or RAG:
     - Reply politely that you cannot find the information in the database.
     - Do NOT query Neo4j or do analysis
