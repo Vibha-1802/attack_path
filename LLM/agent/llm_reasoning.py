@@ -1,6 +1,6 @@
 import os
 import sys
-
+import time
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__),"..")))
 
 from .state import AgentState
@@ -8,6 +8,7 @@ from llm.groqllm import llm
 
 async def llm_reasoning_step(state:AgentState):
     """Step 4:LLM reasoning - Final LLM synthesis of the answer."""
+    start_time = time.time()
     question=state["question"]
     neo4jCtx=state.get("neo4j_context","")
     ragdata=state.get("rag_context","")
@@ -42,16 +43,22 @@ IMPORTANT RULES:
     If input is just a greeting (hi, hello, hey, etc.) or any simple questions:
     - Reply politely and briefly
     - Do NOT query Neo4j or do analysis
+    - just reply like this "Hi! How can I help you?"
+    - do not add any extra information like i dont have information of neo4j or rag.
+    - just reply in single sentence.
 
-    Example: "Hi! How can I help you?"
+ 
 9.If there is no context from Neo4j or RAG:
     - Reply politely that you cannot find the information in the database.
     - Do NOT query Neo4j or do analysis
     - Return no information available.
     - if the neo4j context has no data, return no information available.
-    
+10. if the question is on Updates, Creation or deletion in the database, throw the error that cant mofdify the database ask adminstrator.
+
 
 Response:"""
 
     response=llm.invoke(prompt).content
+    print(f"Final llm_reasoning agent time: {time.time() - start_time:.4f} seconds")
+
     return {"response":response}
