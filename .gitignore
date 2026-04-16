@@ -5,3 +5,9 @@ prepro_doc/
 node_modules
 seedAdmin.js
 __pycache__/
+venv
+gs/
+llm/
+**/venv/
+**/gs/
+**/llm/
