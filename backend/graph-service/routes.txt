@@ -1,0 +1,28 @@
+/full-graph
+limit can be given as in ?limit=<value>
+where limit tells how mnay paths u need
+limits number of relationships (rows) returned from Neo4j
+Meaning:
+Each row = (a)-[r]->(b)
+| limit | Result                |
+| ----- | --------------------- |
+| None  | entire graph          |
+| 10    | only 10 relationships |
+| 100   | 100 edges             |
+
+
+/shortest-paths
+as a parameter ?limit=<value>
+| limit | Meaning                                        |
+| ----- | ---------------------------------------------- |
+| None  | all shortest paths from ALL nodes → CrownJewel |
+| 5     | only 5 shortest paths (not all nodes)          |
+
+
+/longest-paths
+as a parameter ?limit=<value>
+| limit | Meaning                                      |
+| ----- | -------------------------------------------- |
+| None  | ALL possible paths                           |
+| 5     | top 5 longest attack paths to Crown Jewel    |
+| 10    | top 10 longest                               |

@@ -1,6 +1,5 @@
 from app.db.neo4j_driver import get_driver
 
-# ✅ 1. FULL GRAPH (what you had before)
 def get_full_graph(limit=None):
     driver = get_driver()
 
@@ -50,7 +49,6 @@ def get_full_graph(limit=None):
     }
 
 
-# ✅ 2. SHORTEST PATHS (new one)
 def get_shortest_paths(limit=None):
     driver = get_driver()
 
@@ -113,5 +111,49 @@ def get_shortest_paths(limit=None):
         "paths": paths,
         "nodes": list(nodes.values()),
         "edges": edges,
+        "total_paths": len(paths)
+    }
+
+def get_longest_paths(limit=None):
+    driver = get_driver()
+
+    query = """
+    MATCH (target:CrownJewel)
+    MATCH (source)
+    WHERE source <> target
+    MATCH p = (source)-[*..10]->(target)
+    WITH p, length(p) AS path_length
+    ORDER BY path_length DESC
+    RETURN p, path_length
+    """ + (f" LIMIT {limit}" if limit else "")
+
+    paths = []
+
+    with driver.session() as session:
+        result = session.run(query)
+
+        for record in result:
+            path = record["p"]
+            length = record["path_length"]
+
+            nodes = []
+            rels = []
+
+            for i in range(len(path.nodes)):
+                node = path.nodes[i]
+                nodes.append(node.element_id)
+
+                if i < len(path.relationships):
+                    rel = path.relationships[i]
+                    rels.append(rel.type)
+
+            paths.append({
+                "length": length,
+                "nodes": nodes,
+                "relationships": rels
+            })
+
+    return {
+        "paths": paths,
         "total_paths": len(paths)
     }
