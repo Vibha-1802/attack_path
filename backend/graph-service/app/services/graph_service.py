@@ -246,3 +246,107 @@ def get_schema():
         "nodes": nodes,
         "edges": edges
     }
+
+def get_shortest_paths_between_nodes(start_node, end_node, limit=None):
+    driver = get_driver()
+
+    query = """
+    MATCH (start)
+    WHERE elementId(start) = $start_node
+    MATCH (end)
+    WHERE elementId(end) = $end_node
+    MATCH p = allShortestPaths((start)-[*..10]->(end))
+    RETURN p, length(p) AS path_length
+    """
+
+    if limit:
+        query += " LIMIT $limit"
+
+    paths = []
+
+    with driver.session() as session:
+        result = session.run(
+            query,
+            start_node=start_node,
+            end_node=end_node,
+            limit=limit
+        )
+
+        for record in result:
+            path = record["p"]
+
+            nodes = []
+            rels = []
+
+            for i in range(len(path.nodes)):
+                node = path.nodes[i]
+                nodes.append(node.element_id)
+
+                if i < len(path.relationships):
+                    rel = path.relationships[i]
+                    rels.append(rel.type)
+
+            paths.append({
+                "length": record["path_length"],  # ✅ now valid
+                "nodes": nodes,
+                "relationships": rels
+            })
+
+    return {
+        "paths": paths,
+        "total_paths": len(paths)
+    }
+
+def get_longest_paths_between_nodes(start_node, end_node, limit=None):
+    driver = get_driver()
+
+    query = """
+    MATCH (start)
+    WHERE elementId(start) = $start_node
+    MATCH (end)
+    WHERE elementId(end) = $end_node
+    MATCH p = (start)-[*..10]->(end)
+    WITH p, length(p) AS path_length
+    ORDER BY path_length DESC
+    RETURN p, path_length
+    """
+    
+
+    if limit:
+        query += " LIMIT $limit"
+
+    paths = []
+
+    with driver.session() as session:
+        result = session.run(
+            query,
+            start_node=start_node,
+            end_node=end_node,
+            limit=limit
+        )
+
+        for record in result:
+            path = record["p"]
+            length = record["path_length"]
+
+            nodes = []
+            rels = []
+
+            for i in range(len(path.nodes)):
+                node = path.nodes[i]
+                nodes.append(node.element_id)
+
+                if i < len(path.relationships):
+                    rel = path.relationships[i]
+                    rels.append(rel.type)
+
+            paths.append({
+                "length": length,
+                "nodes": nodes,
+                "relationships": rels
+            })
+
+    return {
+        "paths": paths,
+        "total_paths": len(paths)
+    }

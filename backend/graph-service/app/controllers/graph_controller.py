@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from typing import Optional
-from app.services.graph_service import get_full_graph, get_shortest_paths ,get_longest_paths,get_vulnerability_paths, get_schema
+from app.services.graph_service import get_full_graph, get_shortest_paths ,get_longest_paths,get_vulnerability_paths, get_schema,get_shortest_paths_between_nodes,get_longest_paths_between_nodes
 
 router = APIRouter()
 
@@ -26,3 +26,12 @@ from app.services.graph_service import get_schema
 @router.get("/schema")
 def fetch_schema():
     return get_schema()
+
+@router.get("/shortest-between")
+def shortest_between(start_node: str, end_node: str, limit: Optional[int] = None):
+    return get_shortest_paths_between_nodes(start_node, end_node, limit)
+
+
+@router.get("/longest-between")
+def longest_between(start_node: str, end_node: str, limit: Optional[int] = None):
+    return get_longest_paths_between_nodes(start_node, end_node, limit)
