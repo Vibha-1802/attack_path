@@ -1,0 +1,258 @@
+import { Component, OnInit, OnDestroy, inject, ElementRef, NgZone, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { RouterModule } from '@angular/router';
+import cytoscape from 'cytoscape';
+import { GraphService } from '../../../core/services/graph.service';
+
+@Component({
+  selector: 'app-dashboard',
+  standalone: true,
+  imports: [CommonModule, RouterModule],
+  templateUrl: './dashboard.html'
+})
+export class DashboardComponent implements OnInit, OnDestroy {
+  private graphService = inject(GraphService);
+  private ngZone = inject(NgZone);
+  private cdr = inject(ChangeDetectorRef);
+  private platformId = inject(PLATFORM_ID);
+  private cy: cytoscape.Core | undefined;
+
+  isLoading = true;
+  isUnauthorized = false;
+  selectedNode: any = null;
+  totalNodes = 0;
+  totalEdges = 0;
+
+  // Data Storage based on Neo4j structure
+  private nodeMap: Map<string, any> = new Map();
+
+  // Dynamic Label Coloring
+  private colorPalette = [
+    '#8b5cf6', '#10b981', '#f59e0b', '#3b82f6', '#ef4444',
+    '#ec4899', '#14b8a6', '#f97316', '#84cc16', '#06b6d4', '#a855f7'
+  ];
+  private labelColorMap = new Map<string, string>();
+
+  ngOnInit() {
+    this.fetchAndRenderGraph();
+  }
+
+  ngOnDestroy() {
+    if (this.cy) {
+      this.cy.destroy();
+    }
+  }
+
+  fetchAndRenderGraph() {
+    if (!isPlatformBrowser(this.platformId)) {
+      return; // Do not fetch graph data during SSR
+    }
+
+    // Client-side instant pre-flight check
+    const userStr = localStorage.getItem('user');
+    if (!userStr) {
+      this.isUnauthorized = true;
+      this.isLoading = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.isLoading = true;
+    this.graphService.getFullGraph().subscribe({
+      next: (response) => {
+        this.totalNodes = response.total_nodes || 0;
+        this.totalEdges = response.total_edges || 0;
+        this.initializeCytoscape(response);
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load graph data:', err);
+        if (err.status === 401 || err.status === 403) {
+          this.isUnauthorized = true;
+        }
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  initializeCytoscape(data: any) {
+    const cyElements: any[] = [];
+    this.nodeMap.clear();
+
+    // Map Nodes
+    if (data.nodes) {
+      data.nodes.forEach((node: any) => {
+        this.nodeMap.set(node.id, node); // store exact neo4j node structure
+        const type = node.labels ? node.labels[0] : 'Unknown';
+        
+        // Assign dynamic color for this label explicitly
+        if (!this.labelColorMap.has(type)) {
+          const colorIdx = this.labelColorMap.size % this.colorPalette.length;
+          this.labelColorMap.set(type, this.colorPalette[colorIdx]);
+        }
+        
+        cyElements.push({
+          group: 'nodes',
+          data: {
+            id: node.id,
+            label: this.getNodeDisplayLabel(node),
+            type: type,
+            color: this.labelColorMap.get(type),
+            properties: node.properties || {},
+            labels: node.labels || []
+          }
+        });
+      });
+    }
+
+    // Map Edges
+    if (data.edges) {
+      data.edges.forEach((edge: any) => {
+        cyElements.push({
+          group: 'edges',
+          data: {
+            id: `${edge.source}-${edge.type}-${edge.target}`,
+            source: edge.source,
+            target: edge.target,
+            label: edge.type,
+            properties: edge.properties || {}
+          }
+        });
+      });
+    }
+
+    this.cy = cytoscape({
+      container: document.getElementById('cy'), // container to render in
+      elements: cyElements,
+
+      style: [
+        {
+          selector: 'node',
+          style: {
+            'width': 35,
+            'height': 35,
+            'shape': 'ellipse',
+            'background-color': 'data(color)', 
+            'border-width': 0,
+            'label': 'data(label)',
+            'text-valign': 'center',
+            'text-halign': 'center',
+            'font-size': '8px',
+            'color': '#fff',
+            'text-wrap': 'wrap',
+            'text-max-width': '30px'
+          }
+        },
+        {
+          selector: 'edge',
+          style: {
+            'width': 0.5,
+            'line-color': '#cbd5e1', // slate-300
+            'curve-style': 'straight',
+            'target-arrow-shape': 'triangle',
+            'target-arrow-color': '#cbd5e1',
+            'arrow-scale': 1,
+            'label': 'data(label)',
+            'font-size': '6px',
+            'color': '#9ca3af',
+            'text-rotation': 'autorotate',
+            'text-margin-y': -5
+          }
+        },
+        {
+          selector: ':selected',
+          style: {
+            'border-width': 3,
+            'border-color': '#facc15',
+            'width': 16,
+            'height': 16
+          }
+        }
+      ],
+
+      layout: {
+        name: 'cose',
+        idealEdgeLength: 150,
+        nodeOverlap: 20,
+        refresh: 20,
+        fit: true,
+        padding: 50,
+        randomize: true,
+        componentSpacing: 250,
+        nodeRepulsion: 800000,
+        edgeElasticity: 100,
+        nestingFactor: 1.2,
+        gravity: 80,
+        numIter: 2000,
+        initialTemp: 200,
+        coolingFactor: 0.95,
+        minTemp: 1.0
+      }
+    });
+
+    // Event Listeners
+    this.cy.on('tap', 'node', (evt) => {
+      const cyNodeId = evt.target.id();
+      this.ngZone.run(() => {
+        // Look up the exact node we saved from the JSON response
+        const fullNode = this.nodeMap.get(cyNodeId);
+
+        if (fullNode) {
+          this.selectedNode = fullNode;
+        } else {
+          // Fallback if missing from map (should not happen for nodes)
+          this.selectedNode = {
+            id: cyNodeId,
+            labels: evt.target.data('labels') || [],
+            properties: evt.target.data('properties') || {}
+          };
+        }
+
+        // Force the changes to apply immediately
+        this.cdr.detectChanges();
+      });
+    });
+
+    this.cy.on('tap', (evt) => {
+      if (evt.target === this.cy) {
+        this.ngZone.run(() => {
+          this.deselectNode();
+          this.cdr.detectChanges();
+        });
+      }
+    });
+  }
+
+  deselectNode() {
+    this.selectedNode = null;
+    if (this.cy) {
+      this.cy.elements().unselect();
+    }
+  }
+
+  // Helpers
+
+  getNodeDisplayLabel(node: any): string {
+    const props = node.properties || {};
+
+    // Look for any property key containing "name" (e.g. role_name, username, hostname)
+    const nameKey = Object.keys(props).find(key => key.toLowerCase().includes('name'));
+    if (nameKey) {
+      return props[nameKey];
+    }
+
+    // Fallbacks
+    if (props.credential_id) return props.credential_id;
+    return node.id ? node.id.substring(0, 8) : 'Unknown';
+  }
+
+  getObjectKeys(obj: any): string[] {
+    return obj ? Object.keys(obj) : [];
+  }
+
+  formatKey(key: string): string {
+    return key.replace(/_/g, ' ');
+  }
+}

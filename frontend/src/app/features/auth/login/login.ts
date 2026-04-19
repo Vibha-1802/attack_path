@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth';
 import { CyberBackgroundComponent } from '../../../shared/components/cyber-background/cyber-background';
@@ -15,7 +16,7 @@ export class LoginComponent {
   email = '';
   password = '';
 
-  constructor(private authService: AuthService) { }
+  constructor(private authService: AuthService, private router: Router) { }
 
   login() {
     console.log(this.email, this.password)
@@ -26,7 +27,7 @@ export class LoginComponent {
     }).subscribe({
       next: (response) => {
         console.log('Login successful!', response);
-        // inject the Router and navigate to a dashboard here
+        this.router.navigate(['/dashboard']);
       },
       error: (err) => {
         console.error('Login failed', err);

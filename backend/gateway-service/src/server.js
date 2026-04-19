@@ -39,6 +39,16 @@ app.use("/api/auth", (req, res, next) => {
   })(req, res, next);
 });
 
+// Proxy /api/graph to the Graph Service (Port 8000)
+app.use("/graph", verifyAdmin, (req, res, next) => {
+  req.url = req.originalUrl;
+  createProxyMiddleware({
+    target: "http://localhost:8000",
+    changeOrigin: true,
+  })(req, res, next);
+});
+
+
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
