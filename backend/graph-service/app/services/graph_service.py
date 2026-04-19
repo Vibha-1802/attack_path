@@ -157,3 +157,92 @@ def get_longest_paths(limit=None):
         "paths": paths,
         "total_paths": len(paths)
     }
+    
+def get_vulnerability_paths(limit=None):
+    driver = get_driver()
+
+    query = """
+    MATCH (target:CrownJewel)
+    MATCH (source)
+    WHERE source <> target
+    MATCH p = (source)-[*..10]->(target)
+    WITH p,
+         [n IN nodes(p) WHERE n.cve_id IS NOT NULL] AS vulnerabilities
+    WHERE size(vulnerabilities) > 0
+    RETURN p, vulnerabilities
+    """
+
+    if limit:
+        query += f" LIMIT {limit}"
+
+    paths = []
+
+    with driver.session() as session:
+        result = session.run(query)
+
+        for record in result:
+            path = record["p"]
+            vulns = record["vulnerabilities"]
+
+            nodes = []
+            rels = []
+
+            for i in range(len(path.nodes)):
+                node = path.nodes[i]
+
+                nodes.append({
+                    "id": node.element_id,
+                    "labels": list(node.labels),
+                    "properties": dict(node)
+                })
+
+                if i < len(path.relationships):
+                    rel = path.relationships[i]
+                    rels.append(rel.type)
+
+            paths.append({
+                "nodes": nodes,
+                "relationships": rels,
+                "vulnerabilities": [
+                    dict(v.items()) for v in vulns
+                ]
+            })
+
+    return {
+        "paths": paths,
+        "total_paths": len(paths)
+    }
+    
+    
+def get_schema():
+    driver = get_driver()
+
+    query = "CALL db.schema.visualization()"
+
+    nodes = []
+    edges = []
+
+    with driver.session() as session:
+        result = session.run(query)
+
+        for record in result:
+            db_nodes = record["nodes"]
+            db_rels = record["relationships"]
+
+            for node in db_nodes:
+                nodes.append({
+                    "id": node.id,
+                    "labels": list(node.labels)
+                })
+
+            for rel in db_rels:
+                edges.append({
+                    "source": rel.start_node.id,
+                    "target": rel.end_node.id,
+                    "type": rel.type
+                })
+
+    return {
+        "nodes": nodes,
+        "edges": edges
+    }

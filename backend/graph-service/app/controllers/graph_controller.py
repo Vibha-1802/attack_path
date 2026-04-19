@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from typing import Optional
-from app.services.graph_service import get_full_graph, get_shortest_paths ,get_longest_paths
+from app.services.graph_service import get_full_graph, get_shortest_paths ,get_longest_paths,get_vulnerability_paths, get_schema
 
 router = APIRouter()
 
@@ -16,3 +16,13 @@ def fetch_shortest_paths(limit: Optional[int] = None):
 @router.get("/longest-paths")
 def fetch_longest_paths(limit: Optional[int] = None):
     return get_longest_paths(limit)
+
+@router.get("/vulnerability-paths")
+def fetch_vulnerability_paths(limit: Optional[int] = None):
+    return get_vulnerability_paths(limit)
+
+from app.services.graph_service import get_schema
+
+@router.get("/schema")
+def fetch_schema():
+    return get_schema()
