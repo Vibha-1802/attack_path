@@ -284,14 +284,47 @@ def get_schema():
         "edges": edges
     }
 
+def process_path(path, nodes_dict, edges, edge_set):
+    path_nodes = []
+    path_rels = []
+
+    for i in range(len(path.nodes)):
+        node = path.nodes[i]
+        node_id = node.element_id
+
+        nodes_dict[node_id] = {
+            "id": node_id,
+            "labels": list(node.labels),
+            "properties": dict(node)
+        }
+
+        path_nodes.append(node_id)
+
+        if i < len(path.relationships):
+            rel = path.relationships[i]
+            next_node = path.nodes[i + 1]
+
+            edge_key = (node_id, next_node.element_id, rel.type)
+
+            if edge_key not in edge_set:
+                edge_set.add(edge_key)
+                edges.append({
+                    "source": node_id,
+                    "target": next_node.element_id,
+                    "type": rel.type,
+                    "properties": dict(rel)
+                })
+
+            path_rels.append(rel.type)
+
+    return path_nodes, path_rels
+
 def get_shortest_paths_between_nodes(start_node, end_node, limit=None):
     driver = get_driver()
 
     query = """
-    MATCH (start)
-    WHERE elementId(start) = $start_node
-    MATCH (end)
-    WHERE elementId(end) = $end_node
+    MATCH (start) WHERE elementId(start) = $start_node
+    MATCH (end) WHERE elementId(end) = $end_node
     MATCH p = allShortestPaths((start)-[*..10]->(end))
     RETURN p, length(p) AS path_length
     """
@@ -299,38 +332,29 @@ def get_shortest_paths_between_nodes(start_node, end_node, limit=None):
     if limit:
         query += " LIMIT $limit"
 
+    nodes_dict = {}
+    edges = []
+    edge_set = set()
     paths = []
 
     with driver.session() as session:
-        result = session.run(
-            query,
-            start_node=start_node,
-            end_node=end_node,
-            limit=limit
-        )
+        result = session.run(query, start_node=start_node, end_node=end_node, limit=limit)
 
         for record in result:
             path = record["p"]
 
-            nodes = []
-            rels = []
-
-            for i in range(len(path.nodes)):
-                node = path.nodes[i]
-                nodes.append(node.element_id)
-
-                if i < len(path.relationships):
-                    rel = path.relationships[i]
-                    rels.append(rel.type)
+            path_nodes, path_rels = process_path(path, nodes_dict, edges, edge_set)
 
             paths.append({
-                "length": record["path_length"],  # ✅ now valid
-                "nodes": nodes,
-                "relationships": rels
+                "length": record["path_length"],
+                "nodes": path_nodes,
+                "relationships": path_rels
             })
 
     return {
         "paths": paths,
+        "nodes": list(nodes_dict.values()),
+        "edges": edges,
         "total_paths": len(paths)
     }
 
@@ -338,62 +362,49 @@ def get_longest_paths_between_nodes(start_node, end_node, limit=None):
     driver = get_driver()
 
     query = """
-    MATCH (start)
-    WHERE elementId(start) = $start_node
-    MATCH (end)
-    WHERE elementId(end) = $end_node
+    MATCH (start) WHERE elementId(start) = $start_node
+    MATCH (end) WHERE elementId(end) = $end_node
     MATCH p = (start)-[*..10]->(end)
     WITH p, length(p) AS path_length
     ORDER BY path_length DESC
     RETURN p, path_length
     """
-    
 
     if limit:
         query += " LIMIT $limit"
 
+    nodes_dict = {}
+    edges = []
+    edge_set = set()
     paths = []
 
     with driver.session() as session:
-        result = session.run(
-            query,
-            start_node=start_node,
-            end_node=end_node,
-            limit=limit
-        )
+        result = session.run(query, start_node=start_node, end_node=end_node, limit=limit)
 
         for record in result:
             path = record["p"]
-            length = record["path_length"]
 
-            nodes = []
-            rels = []
-
-            for i in range(len(path.nodes)):
-                node = path.nodes[i]
-                nodes.append(node.element_id)
-
-                if i < len(path.relationships):
-                    rel = path.relationships[i]
-                    rels.append(rel.type)
+            path_nodes, path_rels = process_path(path, nodes_dict, edges, edge_set)
 
             paths.append({
-                "length": length,
-                "nodes": nodes,
-                "relationships": rels
+                "length": record["path_length"],
+                "nodes": path_nodes,
+                "relationships": path_rels
             })
 
     return {
         "paths": paths,
+        "nodes": list(nodes_dict.values()),
+        "edges": edges,
         "total_paths": len(paths)
     }
+
 
 def get_shortest_to_crown(start_node, limit=None):
     driver = get_driver()
 
     query = """
-    MATCH (start)
-    WHERE elementId(start) = $start_node
+    MATCH (start) WHERE elementId(start) = $start_node
     MATCH (target:CrownJewel)
     MATCH p = allShortestPaths((start)-[*..10]->(target))
     RETURN p, length(p) AS path_length
@@ -402,6 +413,9 @@ def get_shortest_to_crown(start_node, limit=None):
     if limit:
         query += " LIMIT $limit"
 
+    nodes_dict = {}
+    edges = []
+    edge_set = set()
     paths = []
 
     with driver.session() as session:
@@ -410,21 +424,21 @@ def get_shortest_to_crown(start_node, limit=None):
         for record in result:
             path = record["p"]
 
-            nodes, rels = [], []
-
-            for i in range(len(path.nodes)):
-                nodes.append(path.nodes[i].element_id)
-
-                if i < len(path.relationships):
-                    rels.append(path.relationships[i].type)
+            path_nodes, path_rels = process_path(path, nodes_dict, edges, edge_set)
 
             paths.append({
                 "length": record["path_length"],
-                "nodes": nodes,
-                "relationships": rels
+                "nodes": path_nodes,
+                "relationships": path_rels
             })
 
-    return {"paths": paths, "total_paths": len(paths)}
+    return {
+        "paths": paths,
+        "nodes": list(nodes_dict.values()),
+        "edges": edges,
+        "total_paths": len(paths)
+    }
+
 
 from collections import defaultdict
 
@@ -432,17 +446,17 @@ def get_longest_to_crown(start_node, limit=None):
     driver = get_driver()
 
     query = """
-    MATCH (start)
-    WHERE elementId(start) = $start_node
-
+    MATCH (start) WHERE elementId(start) = $start_node
     MATCH (target:CrownJewel)
-
     MATCH p = (start)-[*..10]->(target)
     RETURN p, length(p) AS path_length, elementId(target) AS target_id
     ORDER BY path_length DESC
     """
 
-    grouped_paths = defaultdict(list)
+    grouped = defaultdict(list)
+    nodes_dict = {}
+    edges = []
+    edge_set = set()
 
     with driver.session() as session:
         result = session.run(query, start_node=start_node)
@@ -450,31 +464,26 @@ def get_longest_to_crown(start_node, limit=None):
         for record in result:
             target_id = record["target_id"]
 
-            # Apply limit per CrownJewel
-            if limit and len(grouped_paths[target_id]) >= limit:
+            if limit and len(grouped[target_id]) >= limit:
                 continue
 
             path = record["p"]
 
-            nodes, rels = [], []
+            path_nodes, path_rels = process_path(path, nodes_dict, edges, edge_set)
 
-            for i in range(len(path.nodes)):
-                nodes.append(path.nodes[i].element_id)
-
-                if i < len(path.relationships):
-                    rels.append(path.relationships[i].type)
-
-            grouped_paths[target_id].append({
+            grouped[target_id].append({
                 "length": record["path_length"],
-                "nodes": nodes,
-                "relationships": rels
+                "nodes": path_nodes,
+                "relationships": path_rels
             })
 
     final_paths = []
-    for paths in grouped_paths.values():
-        final_paths.extend(paths)
+    for p in grouped.values():
+        final_paths.extend(p)
 
     return {
         "paths": final_paths,
+        "nodes": list(nodes_dict.values()),
+        "edges": edges,
         "total_paths": len(final_paths)
     }
