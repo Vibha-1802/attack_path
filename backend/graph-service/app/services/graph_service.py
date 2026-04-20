@@ -350,3 +350,94 @@ def get_longest_paths_between_nodes(start_node, end_node, limit=None):
         "paths": paths,
         "total_paths": len(paths)
     }
+
+def get_shortest_to_crown(start_node, limit=None):
+    driver = get_driver()
+
+    query = """
+    MATCH (start)
+    WHERE elementId(start) = $start_node
+    MATCH (target:CrownJewel)
+    MATCH p = allShortestPaths((start)-[*..10]->(target))
+    RETURN p, length(p) AS path_length
+    """
+
+    if limit:
+        query += " LIMIT $limit"
+
+    paths = []
+
+    with driver.session() as session:
+        result = session.run(query, start_node=start_node, limit=limit)
+
+        for record in result:
+            path = record["p"]
+
+            nodes, rels = [], []
+
+            for i in range(len(path.nodes)):
+                nodes.append(path.nodes[i].element_id)
+
+                if i < len(path.relationships):
+                    rels.append(path.relationships[i].type)
+
+            paths.append({
+                "length": record["path_length"],
+                "nodes": nodes,
+                "relationships": rels
+            })
+
+    return {"paths": paths, "total_paths": len(paths)}
+
+from collections import defaultdict
+
+def get_longest_to_crown(start_node, limit=None):
+    driver = get_driver()
+
+    query = """
+    MATCH (start)
+    WHERE elementId(start) = $start_node
+
+    MATCH (target:CrownJewel)
+
+    MATCH p = (start)-[*..10]->(target)
+    RETURN p, length(p) AS path_length, elementId(target) AS target_id
+    ORDER BY path_length DESC
+    """
+
+    grouped_paths = defaultdict(list)
+
+    with driver.session() as session:
+        result = session.run(query, start_node=start_node)
+
+        for record in result:
+            target_id = record["target_id"]
+
+            # Apply limit per CrownJewel
+            if limit and len(grouped_paths[target_id]) >= limit:
+                continue
+
+            path = record["p"]
+
+            nodes, rels = [], []
+
+            for i in range(len(path.nodes)):
+                nodes.append(path.nodes[i].element_id)
+
+                if i < len(path.relationships):
+                    rels.append(path.relationships[i].type)
+
+            grouped_paths[target_id].append({
+                "length": record["path_length"],
+                "nodes": nodes,
+                "relationships": rels
+            })
+
+    final_paths = []
+    for paths in grouped_paths.values():
+        final_paths.extend(paths)
+
+    return {
+        "paths": final_paths,
+        "total_paths": len(final_paths)
+    }

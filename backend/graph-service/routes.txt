@@ -26,3 +26,45 @@ as a parameter ?limit=<value>
 | None  | ALL possible paths                           |
 | 5     | top 5 longest attack paths to Crown Jewel    |
 | 10    | top 10 longest                               |
+
+http://localhost:5000/graph/longest-between
+Eg :http://localhost:5000/graph/longest-between?start_node=4:335408fa-98b8-4496-b02c-dc737a4070bb:524&end_node=4:335408fa-98b8-4496-b02c-dc737a4070bb:451
+as a parameter ?start_node=<value>&end_node=<value>&limit=<value>
+Gives longest from one node to another node
+| limit | Meaning                 |
+| ----- | ----------------------- |
+| None  | ALL possible paths      |
+| 1     | top 1 longest paths     |
+| 5     | top 5 longest paths     |
+
+http://localhost:5000/graph/shortest-between
+Eg :http://localhost:5000/graph/shortest-between?start_node=4:335408fa-98b8-4496-b02c-dc737a4070bb:524&end_node=4:335408fa-98b8-4496-b02c-dc737a4070bb:451
+as a parameter ?start_node=<value>&end_node=<value>&limit=<value>
+Gives one shortest from one node to another node
+| limit | Meaning                 |
+| ----- | ----------------------- |
+| None  | top 1 shortest path     |
+| 1     | top 1 shortest path     |
+| 5     | top 1 shortest path     |
+
+http://localhost:5000/graph/longest-to-crown
+Eg: http://localhost:5000/graph/longest-to-crown?start_node=4:335408fa-98b8-4496-b02c-dc737a4070bb:524&limit=2
+as a parameter ?start_node=<value>&limit=<value>
+Gives longest path wrt to all 6 Crown Jewels
+| limit | Meaning                                                      |
+| ----- | ------------------------------------------------------------ |
+| None  | ALL possible paths(In Eg-120)                                |
+| 1     | top 1 longest attack paths to all 6 Crown Jewels(In Eg-6)    |
+| 2     | top 2 longest attack paths to all 6 Crown Jewels(In Eg-12)   |
+
+http://localhost:5000/graph/shortest-to-crown
+Eg : http://localhost:5000/graph/shortest-to-crown?start_node=4:335408fa-98b8-4496-b02c-dc737a4070bb:524
+as a parameter ?start_node=<value>&limit=<value>
+Gives only one shortes path wrt to all 6 Crown Jewels
+| limit | Meaning                                                      |
+| ----- | ------------------------------------------------------------ |
+| None  | top 1 longest attack paths to all 6 Crown Jewels(In Eg-6)    |
+| 1     | top 1 longest attack paths to all 6 Crown Jewels(In Eg-6)    |
+| 2     | top 1 longest attack paths to all 6 Crown Jewels(In Eg-6)    |
+
+NOTE : LIMIT IS ALWAYS OPTIONAL
