@@ -128,6 +128,8 @@ def get_longest_paths(limit=None):
     """ + (f" LIMIT {limit}" if limit else "")
 
     paths = []
+    nodes_dict = {}
+    edges = []
 
     with driver.session() as session:
         result = session.run(query)
@@ -136,25 +138,44 @@ def get_longest_paths(limit=None):
             path = record["p"]
             length = record["path_length"]
 
-            nodes = []
-            rels = []
+            path_nodes = []
+            path_rels = []
 
             for i in range(len(path.nodes)):
                 node = path.nodes[i]
-                nodes.append(node.element_id)
+                node_id = node.element_id
+                
+                nodes_dict[node_id] = {
+                    "id": node_id,
+                    "labels": list(node.labels),
+                    "properties": dict(node)
+                }
+                
+                path_nodes.append(node_id)
 
                 if i < len(path.relationships):
                     rel = path.relationships[i]
-                    rels.append(rel.type)
+                    next_node = path.nodes[i+1]
+                    
+                    edges.append({
+                        "source": node_id,
+                        "target": next_node.element_id,
+                        "type": rel.type,
+                        "properties": dict(rel)
+                    })
+                    
+                    path_rels.append(rel.type)
 
             paths.append({
                 "length": length,
-                "nodes": nodes,
-                "relationships": rels
+                "nodes": path_nodes,
+                "relationships": path_rels
             })
 
     return {
         "paths": paths,
+        "nodes": list(nodes_dict.values()),
+        "edges": edges,
         "total_paths": len(paths)
     }
     
@@ -176,6 +197,8 @@ def get_vulnerability_paths(limit=None):
         query += f" LIMIT {limit}"
 
     paths = []
+    nodes_dict = {}
+    edges = []
 
     with driver.session() as session:
         result = session.run(query)
@@ -184,25 +207,37 @@ def get_vulnerability_paths(limit=None):
             path = record["p"]
             vulns = record["vulnerabilities"]
 
-            nodes = []
-            rels = []
+            path_nodes = []
+            path_rels = []
 
             for i in range(len(path.nodes)):
                 node = path.nodes[i]
+                node_id = node.element_id
 
-                nodes.append({
-                    "id": node.element_id,
+                nodes_dict[node_id] = {
+                    "id": node_id,
                     "labels": list(node.labels),
                     "properties": dict(node)
-                })
+                }
+                
+                path_nodes.append(node_id)
 
                 if i < len(path.relationships):
                     rel = path.relationships[i]
-                    rels.append(rel.type)
+                    next_node = path.nodes[i+1]
+                    
+                    edges.append({
+                        "source": node_id,
+                        "target": next_node.element_id,
+                        "type": rel.type,
+                        "properties": dict(rel)
+                    })
+                    
+                    path_rels.append(rel.type)
 
             paths.append({
-                "nodes": nodes,
-                "relationships": rels,
+                "nodes": path_nodes,
+                "relationships": path_rels,
                 "vulnerabilities": [
                     dict(v.items()) for v in vulns
                 ]
@@ -210,6 +245,8 @@ def get_vulnerability_paths(limit=None):
 
     return {
         "paths": paths,
+        "nodes": list(nodes_dict.values()),
+        "edges": edges,
         "total_paths": len(paths)
     }
     

@@ -7,9 +7,42 @@
       class="absolute top-0 left-0 bg-gray-800/80 backdrop-blur-md px-6 py-4 border-b border-gray-700 w-full z-10 flex justify-between items-center shadow-md">
       <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-indigo-500">Attack
         Path Viz Dashboard</h1>
-      <div class="space-x-4">
-        <span class="text-sm text-gray-400">Total Nodes: {{ totalNodes }}</span>
-        <span class="text-sm text-gray-400">Total Edges: {{ totalEdges }}</span>
+      <div class="flex items-center space-x-6">
+        <!-- View Mode Selector -->
+        <div class="flex items-center space-x-2 bg-gray-900/50 rounded-lg p-1 border border-gray-700 shadow-inner">
+          <label for="graphMode" class="text-xs text-gray-400 pl-2 font-medium uppercase tracking-wider">View:</label>
+          <select id="graphMode" 
+            class="bg-transparent text-sm text-gray-200 font-medium cursor-pointer focus:outline-none hover:text-white px-2 py-1 appearance-none"
+            [value]="currentMode"
+            (change)="onModeChange($event)">
+            <option value="full" class="bg-gray-800">Full Network Graph</option>
+            <option value="shortest-paths" class="bg-gray-800">Shortest Paths to Crown Jewel</option>
+            <option value="longest-paths" class="bg-gray-800">Longest Paths to Crown Jewel</option>
+            <option value="vulnerability-paths" class="bg-gray-800">Vulnerability Paths</option>
+            <option value="schema" class="bg-gray-800 hidden" disabled *ngIf="currentMode === 'schema'">Schema View</option>
+          </select>
+          <!-- Custom Dropdown Arrow -->
+          <div class="pr-2 pointer-events-none text-gray-400">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Schema Button -->
+        <button (click)="navigateToSchema()"
+          class="flex items-center space-x-2 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium px-4 py-1.5 rounded-lg shadow transition-colors border border-indigo-500">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+          </svg>
+          <span>Schema</span>
+        </button>
+
+        <!-- Graph Stats -->
+        <div class="space-x-4 border-l border-gray-700 pl-6 py-1">
+          <span class="text-sm font-medium text-gray-300"><span class="text-gray-500">Nodes:</span> {{ totalNodes }}</span>
+          <span class="text-sm font-medium text-gray-300"><span class="text-gray-500">Edges:</span> {{ totalEdges }}</span>
+        </div>
       </div>
     </div>
 

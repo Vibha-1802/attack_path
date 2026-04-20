@@ -1,6 +1,8 @@
 import { Component, OnInit, OnDestroy, inject, ElementRef, NgZone, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, ActivatedRoute, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import cytoscape from 'cytoscape';
 import { GraphService } from '../../../core/services/graph.service';
 import { ChatbotComponent } from '../../../shared/components/chatbot/chatbot.component';
@@ -17,13 +19,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private cy: cytoscape.Core | undefined;
+  private routerSubscription: Subscription | undefined;
 
   isLoading = true;
   selectedNode: any = null;
   selectedEdge: any = null;
   totalNodes = 0;
   totalEdges = 0;
+  currentMode: 'full' | 'shortest-paths' | 'longest-paths' | 'vulnerability-paths' | 'schema' = 'full';
 
   // Data Storage based on Neo4j structure
   private nodeMap: Map<string, any> = new Map();
@@ -36,13 +41,57 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private labelColorMap = new Map<string, string>();
 
   ngOnInit() {
-    this.fetchAndRenderGraph();
+    // Check initial route
+    this.checkRouteAndFetch();
+
+    // Listen for route changes
+    this.routerSubscription = this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd)
+    ).subscribe(() => {
+      this.checkRouteAndFetch();
+    });
   }
 
   ngOnDestroy() {
     if (this.cy) {
       this.cy.destroy();
     }
+    if (this.routerSubscription) {
+      this.routerSubscription.unsubscribe();
+    }
+  }
+
+  checkRouteAndFetch() {
+    if (this.router.url.includes('/schema')) {
+      this.currentMode = 'schema';
+    } else if (this.router.url.includes('/vulnerability-paths')) {
+      this.currentMode = 'vulnerability-paths';
+    } else if (this.router.url.includes('/longest-paths')) {
+      this.currentMode = 'longest-paths';
+    } else if (this.router.url.includes('/shortest-paths')) {
+      this.currentMode = 'shortest-paths';
+    } else {
+      this.currentMode = 'full';
+    }
+    this.fetchAndRenderGraph();
+  }
+
+  onModeChange(event: Event) {
+    const select = event.target as HTMLSelectElement;
+    const mode = select.value;
+    if (mode === 'vulnerability-paths') {
+      this.router.navigate(['/vulnerability-paths']);
+    } else if (mode === 'longest-paths') {
+      this.router.navigate(['/longest-paths']);
+    } else if (mode === 'shortest-paths') {
+      this.router.navigate(['/shortest-paths']);
+    } else if (mode === 'full') {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
+  navigateToSchema() {
+    this.router.navigate(['/schema']);
   }
 
   fetchAndRenderGraph() {
@@ -51,7 +100,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
 
     this.isLoading = true;
-    this.graphService.getFullGraph().subscribe({
+    this.deselectNode(); // clear selection on load
+
+    let graphObservable;
+    if (this.currentMode === 'schema') {
+      graphObservable = this.graphService.getSchema();
+    } else if (this.currentMode === 'vulnerability-paths') {
+      graphObservable = this.graphService.getVulnerabilityPaths();
+    } else if (this.currentMode === 'longest-paths') {
+      graphObservable = this.graphService.getLongestPaths();
+    } else if (this.currentMode === 'shortest-paths') {
+      graphObservable = this.graphService.getShortestPaths();
+    } else {
+      graphObservable = this.graphService.getFullGraph();
+    }
+
+    graphObservable.subscribe({
       next: (response) => {
         this.totalNodes = response.total_nodes || (response.nodes ? response.nodes.length : 0);
         this.totalEdges = response.total_edges || (response.edges ? response.edges.length : 0);
@@ -62,7 +126,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         }, 50);
       },
       error: (err) => {
-        console.error('Failed to load graph data:', err);
+        console.error(`Failed to load ${this.currentMode} graph data:`, err);
         if (err.status === 401 || err.status === 403) {
           this.router.navigate(['/login']);
         }
@@ -268,7 +332,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     // Fallbacks
     if (props.credential_id) return props.credential_id;
-    return node.id ? node.id.substring(0, 8) : 'Unknown';
+    if (node.labels && node.labels.length > 0) return node.labels[0]; // best for schema nodes
+    return node.id ? node.id.toString().substring(0, 8) : 'Unknown';
   }
 
   getObjectKeys(obj: any): string[] {

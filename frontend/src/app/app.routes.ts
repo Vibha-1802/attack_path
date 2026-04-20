@@ -27,6 +27,30 @@ export const routes: Routes = [
   path: 'dashboard',
   component: DashboardComponent,
   canActivate: [authGuard]
+},
+
+{
+  path: 'shortest-paths',
+  component: DashboardComponent,
+  canActivate: [authGuard]
+},
+
+{
+  path: 'longest-paths',
+  component: DashboardComponent,
+  canActivate: [authGuard]
+},
+
+{
+  path: 'vulnerability-paths',
+  component: DashboardComponent,
+  canActivate: [authGuard]
+},
+
+{
+  path: 'schema',
+  component: DashboardComponent,
+  canActivate: [authGuard]
 }
 
 ];
