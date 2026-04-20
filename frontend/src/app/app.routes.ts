@@ -3,6 +3,8 @@ import { LoginComponent } from './features/auth/login/login';
 import { Register } from './features/auth/register/register';
 import { DashboardComponent } from './features/network-graph/dashboard/dashboard';
 
+import { authGuard } from './core/guards/auth-guard';
+
 export const routes: Routes = [
 
 {
@@ -23,7 +25,8 @@ export const routes: Routes = [
 
 {
   path: 'dashboard',
-  component: DashboardComponent
+  component: DashboardComponent,
+  canActivate: [authGuard]
 }
 
 ];

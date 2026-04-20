@@ -32,6 +32,13 @@ app.use("/api/users", verifyAdmin, (req, res, next) => {
 
 // Proxy /api/auth to the Auth Service (Port 5002)
 app.use("/api/auth", (req, res, next) => {
+  // If it's the verify endpoint, handle it here in the gateway
+  if (req.path === '/verify') {
+    return verifyAdmin(req, res, () => {
+      res.status(200).json({ success: true, user: req.user });
+    });
+  }
+
   req.url = req.originalUrl;
   createProxyMiddleware({
     target: "http://localhost:5002",

@@ -1,13 +1,14 @@
 import { Component, OnInit, OnDestroy, inject, ElementRef, NgZone, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import cytoscape from 'cytoscape';
 import { GraphService } from '../../../core/services/graph.service';
+import { ChatbotComponent } from '../../../shared/components/chatbot/chatbot.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, ChatbotComponent],
   templateUrl: './dashboard.html'
 })
 export class DashboardComponent implements OnInit, OnDestroy {
@@ -15,11 +16,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private ngZone = inject(NgZone);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
+  private router = inject(Router);
   private cy: cytoscape.Core | undefined;
 
   isLoading = true;
-  isUnauthorized = false;
   selectedNode: any = null;
+  selectedEdge: any = null;
   totalNodes = 0;
   totalEdges = 0;
 
@@ -48,28 +50,21 @@ export class DashboardComponent implements OnInit, OnDestroy {
       return; // Do not fetch graph data during SSR
     }
 
-    // Client-side instant pre-flight check
-    const userStr = localStorage.getItem('user');
-    if (!userStr) {
-      this.isUnauthorized = true;
-      this.isLoading = false;
-      this.cdr.detectChanges();
-      return;
-    }
-
     this.isLoading = true;
     this.graphService.getFullGraph().subscribe({
       next: (response) => {
-        this.totalNodes = response.total_nodes || 0;
-        this.totalEdges = response.total_edges || 0;
+        this.totalNodes = response.total_nodes || (response.nodes ? response.nodes.length : 0);
+        this.totalEdges = response.total_edges || (response.edges ? response.edges.length : 0);
         this.initializeCytoscape(response);
-        this.isLoading = false;
-        this.cdr.detectChanges();
+        setTimeout(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        }, 50);
       },
       error: (err) => {
         console.error('Failed to load graph data:', err);
         if (err.status === 401 || err.status === 403) {
-          this.isUnauthorized = true;
+          this.router.navigate(['/login']);
         }
         this.isLoading = false;
         this.cdr.detectChanges();
@@ -209,8 +204,35 @@ export class DashboardComponent implements OnInit, OnDestroy {
             properties: evt.target.data('properties') || {}
           };
         }
+        this.selectedEdge = null; // Clear edge selection
 
         // Force the changes to apply immediately
+        this.cdr.detectChanges();
+      });
+    });
+
+    this.cy.on('tap', 'edge', (evt) => {
+      const cyEdge = evt.target;
+      this.ngZone.run(() => {
+        const sourceId = cyEdge.data('source');
+        const targetId = cyEdge.data('target');
+        const sourceNode = this.nodeMap.get(sourceId);
+        const targetNode = this.nodeMap.get(targetId);
+
+        this.selectedNode = null; // Clear node selection
+        this.selectedEdge = {
+          id: cyEdge.id(),
+          type: cyEdge.data('label'),
+          source: {
+            id: sourceId,
+            name: sourceNode ? this.getNodeDisplayLabel(sourceNode) : sourceId
+          },
+          target: {
+            id: targetId,
+            name: targetNode ? this.getNodeDisplayLabel(targetNode) : targetId
+          },
+          properties: cyEdge.data('properties') || {}
+        };
         this.cdr.detectChanges();
       });
     });
@@ -227,6 +249,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   deselectNode() {
     this.selectedNode = null;
+    this.selectedEdge = null;
     if (this.cy) {
       this.cy.elements().unselect();
     }

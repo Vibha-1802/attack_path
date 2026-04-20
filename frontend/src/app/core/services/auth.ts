@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { Observable, throwError, of } from 'rxjs';
+import { catchError, tap, map } from 'rxjs/operators';
 import { LoginRequest, LoginResponse, RegisterRequest, RegisterResponse } from '../../core/models/auth.model';
 
 
@@ -12,6 +12,28 @@ export class AuthService {
   private http=inject(HttpClient);
   private apiUrl='http://localhost:3000/api/auth';
 
+  verifySession(): Observable<boolean> {
+    return this.http.get<{ success: boolean; user: any }>(`${this.apiUrl}/verify`, {
+      withCredentials: true
+    }).pipe(
+      map(response => {
+        if (response.success && response.user) {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('user', JSON.stringify(response.user));
+          }
+          return true;
+        }
+        return false;
+      }),
+      catchError(() => {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem('user');
+        }
+        return of(false);
+      })
+    );
+  }
+
   login(data: LoginRequest): Observable<LoginResponse> {
 
     return this.http.post<LoginResponse>(`${this.apiUrl}/login`, data, {
@@ -19,7 +41,7 @@ export class AuthService {
     })
     .pipe(
       tap((response: LoginResponse) => {
-        if (response.success && response.user) {
+        if (response.success && response.user && typeof localStorage !== 'undefined') {
           // The token is now in an HttpOnly cookie managed by the browser. 
           // We only save the user data to localStorage (or state management).
           localStorage.setItem('user', JSON.stringify(response.user));
